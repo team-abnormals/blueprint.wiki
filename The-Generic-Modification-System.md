@@ -40,4 +40,6 @@ We recommend you leave your `ModifierRegistry` instances as public so other mods
 
 ## Modifier Target Selectors
 
+## Modification Data Managers
+
 ## Data Generators for Modifiers
