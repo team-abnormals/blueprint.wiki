@@ -11,7 +11,7 @@ A Data-Driven Modification System is a system that handles the serializing and d
 
 Understanding the _Generic Modification System_ is not easy as it is a complex and robust system, so a page has been dedicated to it:
 
-[[Understanding The Generic Modification System]]
+[[The Generic Modification System]]
 
 There are built-in implementations of the _Generic Modification System_ listed below.
 It is recommended you read up on the basics of [[The Generic Modification System]] as the built-in implementations make use of many of the concepts discussed there.
