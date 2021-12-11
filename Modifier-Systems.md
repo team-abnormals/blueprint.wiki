@@ -1,5 +1,5 @@
 # Modifier Systems
-Minecraft has many forms of data-driven objects inside its registries, and many of these objects can only get replaced by overriding files, leading to incompatibilities. Fixing these incompatibilities is complex and requires a complex solution, and _Blueprint_ has utilities to assist in resolving these incompatibilities.
+_Minecraft_ has many forms of data-driven objects inside its registries, and many of these objects can only get replaced by overriding files, leading to incompatibilities. Fixing these incompatibilities is complex and requires a complex solution, and _Blueprint_ has utilities to assist in resolving these incompatibilities.
 
 ## The Generic Modification System
 _Blueprint_ includes a package that contains various code files to ease the creation of data-driven modification systems.
