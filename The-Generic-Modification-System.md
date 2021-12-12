@@ -18,8 +18,8 @@ Instances of the `ConfiguredModifier` class contain an `IModifier` instance and 
 With this in mind, a JSON structure for a `ConfiguredModifier` would look like the following:
 ```
 {
-   "type": "some_modifier_type",
-   "config": (uses structure of the type's config)
+	"type": "some_modifier_type",
+	"config": (uses structure of the type's config)
 }
 ```
 
@@ -36,9 +36,39 @@ public final class MyModifiers {
 	public static final MyModifier MY_MODIFIER_A = REGISTRY.register("my_a", new MyModifier(...));
 }
 ```
-We recommend you leave your `ModifierRegistry` instances as public so other mods can add their own _modifiers_ to get used in your system.
+We recommend you leave your `ModifierRegistry` instances as public so other mods can add their own _modifiers_ to get used in your systems.
 
-## Modifier Target Selectors
+## Selecting Modifier Targets
+Data-driven _modifiers_ are nothing without a way to target which objects you want to modify. Blueprint has a built-in system for targeting a specific list of named resources, known as the _Modifier Target Selector System_.
+
+### Modifier Target Selectors
+A _modifier target selector_ is represented by the [ModifierTargetSelector](https://github.com/team-abnormals/blueprint/blob/main/src/main/java/com/teamabnormals/blueprint/core/util/modification/targeting/ModifierTargetSelector.java) interface. This interface tells how to select targets using a config through its `getTargetNames()` method. Additionally, the interface contains `serialize()` and `deserialize()` methods for serialization and deserialization of its config type.
+
+#### Built-in Modifier Target Selectors
+Blueprint has a few built-in `ModifierTargetSelector` implementations:
+| Type     | Usage                                                                | Config                                                                                             |
+|----------|----------------------------------------------------------------------|----------------------------------------------------------------------------------------------------|
+| `choice` | Chooses to use one of two configured selectors based on a condition. | ```{"first":(configured selector),"second":(configured selector),"condition":(Forge `ICondition`)}``` |
+| `empty`  | Chooses no targets.                                                  | ```{}```                                                                                           |
+| `multi`  | Chooses targets using multiple configured selectors.                 | ```[(configured selector)...]```                                                                   |
+| `names`  | Chooses a list of configured targets.                                | ```["name"...]```                                                                                  |
+| `regex`  | Chooses a list of targets based on a configured regular expression.  | ```(regular expression)```                                                                         |
+
+### Configuring Modifier Target Selectors
+A _configured modifier target selector_ is represented by the [ConfiguredModifierTargetSelector](https://github.com/team-abnormals/blueprint/blob/main/src/main/java/com/teamabnormals/blueprint/core/util/modification/targeting/ConfiguredModifierTargetSelector.java) class.
+
+Instances of the `ConfiguredModifierTargetSelector` class contain an `ModifierTargetSelector` instance and a config object instance. This class also contains a `getTargetNames()` method for using the internal _modifier target selector_ with the internal config object to select targets.
+
+`ConfiguredModifierTargetSelector` instances when deserialized also have a `conditions` field, which is used to disable a selector if a list of conditions are true.
+
+The JSON structure for a `ConfiguredModifierTargetSelector` instance would look like the following:
+```
+{
+	"type": "some_type",
+	"config": (uses structure of the type's config),
+	"conditions": [(Forge `ICondition`)...]
+}
+```
 
 ## Modification Data Managers
 
