@@ -48,7 +48,7 @@ A _modifier target selector_ is represented by the [ModifierTargetSelector](http
 Blueprint has a few built-in `ModifierTargetSelector` implementations:
 | Type     | Usage                                                                | Config                                                                                             |
 |----------|----------------------------------------------------------------------|----------------------------------------------------------------------------------------------------|
-| `choice` | Chooses to use one of two configured selectors based on a condition. | ```{"first":(configured selector),"second":(configured selector),"condition":(Forge `ICondition`)}``` |
+| `choice` | Chooses to use one of two configured selectors based on a condition. | ```{"first":(configured selector),"second":(configured selector),"condition":(Forge ICondition)}``` |
 | `empty`  | Chooses no targets.                                                  | ```{}```                                                                                           |
 | `multi`  | Chooses targets using multiple configured selectors.                 | ```[(configured selector)...]```                                                                   |
 | `names`  | Chooses a list of configured targets.                                | ```["name"...]```                                                                                  |
@@ -66,7 +66,7 @@ The JSON structure for a `ConfiguredModifierTargetSelector` instance would look 
 {
 	"type": "some_type",
 	"config": (uses structure of the type's config),
-	"conditions": [(Forge `ICondition`)...]
+	"conditions": [(Forge ICondition)...]
 }
 ```
 
