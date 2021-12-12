@@ -11,7 +11,7 @@ The [IModifier](https://github.com/team-abnormals/blueprint/blob/main/src/main/j
 Simply put, the `IModifier` interface is an unconfigured modification procedure.
 
 ### Configuring Modifiers
-The [ConfiguredModifier](https://github.com/team-abnormals/blueprint/blob/main/src/main/java/com/teamabnormals/blueprint/core/util/modification/ConfiguredModifier.java) class irepresents a `Configured Modifier`.
+The [ConfiguredModifier](https://github.com/team-abnormals/blueprint/blob/main/src/main/java/com/teamabnormals/blueprint/core/util/modification/ConfiguredModifier.java) class represents a `Configured Modifier`.
 
 Instances of the `ConfiguredModifier` class contain an `IModifier` instance and a config object instance. This class also contains a `modify()` method for using the internal _modifier_ with the internal config object to modify a specific type of object.
 
