@@ -6,12 +6,12 @@ Before continuing, we recommend reading the [[Modifier Systems]] page first.
 ## Modifiers
 _Modifiers_ are the most important part of the _Generic Modification System_ as they represent an object that can modify a specific type of object in a configurable way.
 
-A _Modifier_ is represented by the [IModifier](https://github.com/team-abnormals/blueprint/blob/main/src/main/java/com/teamabnormals/blueprint/core/util/modification/IModifier.java) interface. This interface tells how to modify a specific object type using a config through its `modify()` method. Additionally, the interface contains `serialize()` and `deserialize()` methods for serialization and deserialization of its config type.
+The [IModifier](https://github.com/team-abnormals/blueprint/blob/main/src/main/java/com/teamabnormals/blueprint/core/util/modification/IModifier.java) interface represents a _Modifier_. This interface tells how to modify a specific object type using a config through its `modify()` method. Additionally, the interface contains `serialize()` and `deserialize()` methods for serialization and deserialization of its config type.
 
 Simply put, the `IModifier` interface is an unconfigured modification procedure.
 
 ### Configuring Modifiers
-A _configured modifier_ is represented by the [ConfiguredModifier](https://github.com/team-abnormals/blueprint/blob/main/src/main/java/com/teamabnormals/blueprint/core/util/modification/ConfiguredModifier.java) class.
+The [ConfiguredModifier](https://github.com/team-abnormals/blueprint/blob/main/src/main/java/com/teamabnormals/blueprint/core/util/modification/ConfiguredModifier.java) class irepresents a `Configured Modifier`.
 
 Instances of the `ConfiguredModifier` class contain an `IModifier` instance and a config object instance. This class also contains a `modify()` method for using the internal _modifier_ with the internal config object to modify a specific type of object.
 
@@ -59,7 +59,7 @@ A _configured modifier target selector_ is represented by the [ConfiguredModifie
 
 Instances of the `ConfiguredModifierTargetSelector` class contain an `ModifierTargetSelector` instance and a config object instance. This class also contains a `getTargetNames()` method for using the internal _modifier target selector_ with the internal config object to select targets.
 
-`ConfiguredModifierTargetSelector` instances when deserialized also have a `conditions` field, which is used to disable a selector if a list of conditions are true.
+Also, when a `ConfiguredModifierTargetSelector` instance gets deserialized, a `conditions` field is used to disable the selector if a list of conditions is true.
 
 The JSON structure for a `ConfiguredModifierTargetSelector` instance would look like the following:
 ```
@@ -69,6 +69,11 @@ The JSON structure for a `ConfiguredModifierTargetSelector` instance would look 
 	"conditions": [(Forge ICondition)...]
 }
 ```
+
+### Registering Modifier Target Selectors
+All modification systems use the [ModifierTargetSelectorRegistry](https://github.com/team-abnormals/blueprint/blob/main/src/main/java/com/teamabnormals/blueprint/core/util/modification/targeting/ModifierTargetSelectorRegistry.java) enum as the registry for `ModifierTargetSelector` instances. This means that every registered `ModifierTargetSelector` instance can get used in every modifier system that uses the _Generic Modification System_.
+
+Modders can register their own `ModifierTargetSelector` implementations simply by doing ```ModifierTargetSelectorRegistry.INSTANCE.register(name, selector)``` during mod loading.
 
 ## Modification Data Managers
 
