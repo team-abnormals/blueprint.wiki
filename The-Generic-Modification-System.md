@@ -70,6 +70,26 @@ The JSON structure for a `ConfiguredModifierTargetSelector` instance would look 
 }
 ```
 
+### Targeted Modifiers
+_Modifiers_ and _target selectors_ are useful on their own, but combining them allows for even greater possibilities.
+
+The [TargetedModifier](https://github.com/team-abnormals/blueprint/blob/main/src/main/java/com/teamabnormals/blueprint/core/util/modification/TargetedModifier.java) class represents a list of _configured modifiers_ with conditions, a _target selector_, and a priority.
+
+The `priority` field takes on one of Forge's `EventPriority` enum values. These priorities go from `HIGHEST` to `LOWEST` and are used to prioritize the processing of _configured modifiers_ to assist in resolving compatibility issues between _configured modifiers_.
+
+`TargetedModifier` instances are not stored in memory for re-use but are used for data generators and mapping out prioritized _configured modifiers_ to specific targets.
+
+The JSON structure for a `TargetedModifier` instance is as follows:
+```
+{
+	"target": {
+		"type": "modifier_target_selector_type",
+		"config": (uses structure of the type's config)
+	},
+	"modifiers": [(configured modifier)...]
+}
+```
+
 ### Registering Modifier Target Selectors
 All modification systems use the [ModifierTargetSelectorRegistry](https://github.com/team-abnormals/blueprint/blob/main/src/main/java/com/teamabnormals/blueprint/core/util/modification/targeting/ModifierTargetSelectorRegistry.java) enum as the registry for `ModifierTargetSelector` instances. This means that every registered `ModifierTargetSelector` instance can get used in every modifier system that uses the _Generic Modification System_.
 
