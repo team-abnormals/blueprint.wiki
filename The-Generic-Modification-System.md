@@ -96,5 +96,29 @@ All modification systems use the [ModifierTargetSelectorRegistry](https://github
 Modders can register their own `ModifierTargetSelector` implementations simply by doing ```ModifierTargetSelectorRegistry.INSTANCE.register(name, selector)``` during mod loading.
 
 ## Modification Data Managers
+A _Modification Data Manager_ is simply a name for a system that deserializes and runs _targeted modifiers_ that modify a specific type of object.
+
+The _Generic Modification System_ does not require modders to manage the deserialization of their _targeted modifiers_ in a specific way but does include the [ModificationManager](https://github.com/team-abnormals/blueprint/blob/main/src/main/java/com/teamabnormals/blueprint/core/util/modification/ModificationManager.java) class to simplify the creation of managers for simple JSON reloaders.
 
 ## Data Generators for Modifiers
+We all know how annoying it can be to make tons of JSON files for stuff by hand, and fortunately, Blueprint comes with the [ModifierDataProvider](https://github.com/team-abnormals/blueprint/blob/main/src/main/java/com/teamabnormals/blueprint/core/util/modification/ModifierDataProvider.java) class to mitigate this for _modifiers_.
+
+This class is pretty complex like many other parts of the _Generic Modification System_ as it needs to be robust. The `ModifierDataProvider` class implements the `DataProvider` interface to get used as a data generator.
+
+Like many other `DataProvider` implementations, the class contains a `DataGenerator` instance, a `String` name, and a `Gson` instance.
+The rest of the fields in the class are unique, so a table is provided for them:
+
+| Field                           | Type                                             | Purpose                                                                      |
+|---------------------------------|--------------------------------------------------|------------------------------------------------------------------------------|
+| `pathResolver`                  | `BiFunction<Path, ProviderEntry<T, S, D>, Path>` | To resolve the paths for `ProviderEntry` instances.                          |
+| `targetKeyName`                 | `String`                                         | Tells what name to use for the _targeted modifiers'_ `target` key.           |
+| `modifierRegistry`              | `ModifierRegistry`                               | For serializing the _configured modifier_ instances.                         |
+| `additionalSerializationGetter` | `Function<TargetedModifier<T, S, D>, S>`         | To get the additional serialization object for `TargetedModifier` instances. |
+| `entries`                       | `List<ProviderEntry<T, S, D>>`                   | To store the list of `ProviderEntry` instances to serialize.                 |
+
+Blueprint has a few of its own usages of the `ModifierDataProvider` class, which are in [LootModifiers#createDataProvider()](https://github.com/team-abnormals/blueprint/blob/450d8af1ac9493bceb31b42b5c6348292644d420/src/main/java/com/teamabnormals/blueprint/common/loot/modification/LootModifiers.java#L39) and [AdvancementModifiers#createDataProvider](https://github.com/team-abnormals/blueprint/blob/450d8af1ac9493bceb31b42b5c6348292644d420/src/main/java/com/teamabnormals/blueprint/common/advancement/modification/AdvancementModifiers.java#L39).
+
+### Provider Entries
+The [ProviderEntry](https://github.com/team-abnormals/blueprint/blob/450d8af1ac9493bceb31b42b5c6348292644d420/src/main/java/com/teamabnormals/blueprint/core/util/modification/ModifierDataProvider.java#L121) subclass represents an entry to get serialized by a `ModifierDataProvider` instance. This class contains a `TargetedModifier` instance, a 2D array for the conditions for the `TargetedModifier` instance, and a `ResourceLocation` name for identifying the entry.
+
+`ModifierDataProvider` instances use a list of `ProviderEntry` instances to serialize `TargetedModifier` instances with conditions.
