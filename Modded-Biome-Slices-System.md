@@ -7,7 +7,7 @@ In the release of Minecraft 1.18: The Caves & Cliffs Part 2, Mojang completely r
 
 ### Modded Biome Providers
 
-## The Modded Biome Source
+## Modded Biome Sources
 
 ### The Original Source Marker Biome
 
