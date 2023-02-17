@@ -11,6 +11,6 @@ In the release of Minecraft 1.18: The Caves & Cliffs Part 2, Mojang completely r
 
 ### The Original Source Marker Biome
 
-## Modded Biome Slice Datagen (The ModdedBiomeSliceProvider class)
+## Modded Biome Slice Datagen
 
 ## Internal Management of Modded Biome Sources
