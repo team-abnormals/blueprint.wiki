@@ -14,3 +14,5 @@ In the release of Minecraft 1.18: The Caves & Cliffs Part 2, Mojang completely r
 ## Modded Biome Slice Datagen
 
 ## Internal Management of Modded Biome Sources
+
+## Elaboration on using the system in practice
