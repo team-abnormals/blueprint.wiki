@@ -9,7 +9,7 @@ In the release of Minecraft 1.18: The Caves & Cliffs Part 2, Mojang completely r
 
 ## Modded Biome Sources
 
-### The Original Source Marker Biome
+### The _Original Source Marker_ Biome
 
 ## Modded Biome Slice Datagen
 
