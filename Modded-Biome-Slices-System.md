@@ -1,11 +1,56 @@
 # Abstract
-In the release of Minecraft 1.18: The Caves & Cliffs Part 2, Mojang completely reworked the Overworld and Nether's distribution of biomes, and it gets praised for its intricate and data-driven generation. Unfortunately, the system Mojang uses for picking the biomes in the Overworld and Nether (and, to a more significant extent, all dimensions) is difficult to manipulate in a compatibility-friendly way. The core issue here is the `BiomeSource` class, used for selecting and storing the possible biomes in a level/dimension. An unknown amount of `BiomeSource` subclasses can exist, each with unique ways of selecting biomes, making it impossible to modify the biome distribution of any source reliably.
+In the release of Minecraft 1.18: The Caves & Cliffs Part 2, Mojang completely reworked the Overworld and Nether's distribution of biomes, and it gets praised for its intricate and data-driven generation. Unfortunately, the system Mojang uses for picking the biomes in the Overworld and Nether (and, to a more significant extent, all dimensions) is difficult to manipulate in a compatibility-friendly way. The core issue here is the `BiomeSource` class, used for selecting and storing the possible biomes in a level/dimension. An unknown amount of `BiomeSource` subclasses can exist, each with unique ways of selecting biomes, making it impossible to reliably modify the biome distribution of any source.
 
-**Blueprint offers a solution to this problem for noise-based biome sources (the most common style of biome distribution).** This system is named, as you will see, fittingly, the _Modded Biome Slices System_. The rest of this page details the core components that make up the system, guiding developers on how to make the most of it.
+**Blueprint offers a solution to this problem for noise-based biome sources (the most common style of biome distribution).** This system is named, as you will see, fittingly, the _Modded Biome Slices System_. The rest of this page details the system's core components, guiding developers on how to make the most of it.
 
 ## Modded Biome Slices
+To begin, a _Modded Biome Slice_ is a weighted slice/area with nearly complete control over the biomes within it.
+
+Each _Modded Biome Slice_ comprises four key components: `name`, `selector`, `weight`, and `provider`.
+
+Understanding what each of these components does is essential to understanding future concepts.
+* `name`: This resource location is used for the slice's name. It will be removed in the next update to this system and use the file's name instead, so for now, give your slice a fitting name and ignore it.
+* `selector`: This is a Blueprint `ResourceSelector` used to select which `LevelStem`s (dimensions) this slice will be in. Each dimension this slice selects will have its chunk generator's biome source transformed into a _Modded Biome Source_ and add this slice to the source.
+* `weight`: The probabilistic weight of this slice determines its rarity, stored as an integer. Lower weights make this slice rarer, and higher weights make it more common. A slice's theoretical proportion of influence on a dimension's biomes equals the slice's weight divided by the sum of all other slice weights in the dimension. We say "influence" in addition to "proportion" because a slice may relinquish its territory at a block position. Further information about this "relinquish" behavior is in the section about the _Original Source Marker Biome_.
+* `provider`: A `ModdedBiomeProvider` provides the distribution of the biomes within this slice. _Modded Biome Providers_ are complicated, so they deserve a section.
 
 ### Modded Biome Providers
+The `ModdedBiomeProvider` interface is in Blueprint's `BiomeUtil` class. `ModdedBiomeProvider` instances are essentially used to mimic `BiomeSource` instances, which is why they are in `BiomeUtil`. However, the `ModdedBiomeProvider` interface is known for its usage in the `ModdedBiomeSlice` class.
+
+`ModdedBiomeProvider` has three instance methods: `getNoiseBiome()`, `getAdditionalPossibleBiomes()`, and `codec()`.
+* `getNoiseBiome()`
+  * `Holder<Biome> getNoiseBiome(int x, int y, int z, Climate.Sampler sampler, BiomeSource original, Registry<Biome> registry)`
+  * This method functions very similar to `getNoiseBiome()` in `BiomeSource`.
+  * The `original` parameter accepts the `BiomeSource` in which this provider is being used.
+  * The `registry` parameter accepts the server's biome registry.
+  * All the other parts of this method function the same as `getNoiseBiome()` in `BiomeSource`.
+* `getAdditionalPossibleBiomes()`
+  * `Set<Holder<Biome>> getAdditionalPossibleBiomes(Registry<Biome> registry)`
+  * Because these providers are considered additions to existing `BiomeSource` instances, this method is a variant of the `possibleBiomes()` method in `BiomeSource`.
+  * The `registry` parameter accepts the server's biome registry.
+  * The return value is the set of all biomes that can get returned from this provider's `getNoiseBiome()` method.
+* `codec()`
+  * `Codec<? extends ModdedBiomeProvider> codec()`
+  * Returns a `Codec` instance that can serialize and deserialize instances of this provider.
+  * Serialization is only used by Blueprint for data generation and is optional if you don't intend for data generators.
+  * Deserialization is required as it is used during the loading phases of the server in Blueprint to load the configurations of slices into the game.
+  * All `Codec` instances returned by this method should also be registered in `BiomeUtil` for safety purposes.
+  * To register your own `Codec` instances, you can call the `registerBiomeProvider()` method in `BiomeUtil`.
+
+Understanding all of the above is not very important if you do not intend to make your own `ModdedBiomeProvider` implementations.
+
+For most modders, Blueprint's built-in implementations will suffice. Those are the following:
+* `OriginalModdedBiomeProvider`
+  * Has no possible configurations and simply has the same biomes as `BiomeSource` in which it's being used.
+  * This is used by Blueprint as the "vanilla" slice.
+* `MultiNoiseModdedBiomeProvider`
+  * Works like `MultiNoiseBiomeSource`, configured by a `Climate.ParameterList<Holder<Biome>>` instance.
+* `OverlayModdedBiomeProvider`
+  * Configured by a `List<Pair<HolderSet<Biome>, BiomeSource>>` instance where each element is a pair of a set of biomes and a biome source to use when overlaying any biome in that set.
+  * Particularly useful for just replacing specific biomes, such as in The End.
+* `BiomeSourceModdedBiomeProvider`
+  * Configured by a `BiomeSource` instance and simply uses that source's corresponding methods.
+  * Useful if there's a custom `BiomeSource` type that you wish to use.
 
 ## Modded Biome Sources
 
