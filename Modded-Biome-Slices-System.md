@@ -45,6 +45,7 @@ For most modders, Blueprint's built-in implementations will suffice. Those are t
   * This is used by Blueprint as the "vanilla" slice.
 * `MultiNoiseModdedBiomeProvider`
   * Works like `MultiNoiseBiomeSource`, configured by a `Climate.ParameterList<Holder<Biome>>` instance.
+  * Particularly useful for the Overworld and the Nether.
 * `OverlayModdedBiomeProvider`
   * Configured by a `List<Pair<HolderSet<Biome>, BiomeSource>>` instance where each element is a pair of a set of biomes and a biome source to use when overlaying any biome in that set.
   * Particularly useful for just replacing specific biomes, such as in The End.
