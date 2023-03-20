@@ -14,7 +14,29 @@ Understanding what each of these components does is essential to understanding f
 * `weight`: The probabilistic weight of this slice determines its rarity, stored as an integer. Lower weights make this slice rarer, and higher weights make it more common. A slice's theoretical proportion of influence on a dimension's biomes equals the slice's weight divided by the sum of all other slice weights in the dimension. We say "influence" in addition to "proportion" because a slice may relinquish its territory at a block position. Further information about this "relinquish" behavior is in the section about the _Original Source Marker Biome_.
 * `provider`: A `ModdedBiomeProvider` provides the distribution of the biomes within this slice. _Modded Biome Providers_ are complicated, so they deserve a section.
 
-### Modded Biome Providers
+### In Practice
+To have Blueprint load a slice, a `.json` file representation of the slice goes into a `modded_biome_slices` folder in a resources data folder.
+
+You can find examples of `.json` slice representations in [Blueprint's test mod's resources](https://github.com/team-abnormals/blueprint/tree/1.19.x/src/generated_test/resources/data/blueprint_test/modded_biome_slices).
+
+JSON Skeleton of a Modded Biome Slice:
+```json
+{
+  "name": "?",
+  "provider": {
+    "type": "?",
+  },
+  "selector": {
+    "type": "?",
+    "conditions": [],
+    "config": {}
+  },
+  "weight": 1
+}
+```
+`"config"` could be any data type depending on the `"type"`. `"provider"` is always an object containing `"type"`, but the `"type"` determines the rest of the required data in the object.
+
+## Modded Biome Providers
 The `ModdedBiomeProvider` interface is in Blueprint's `BiomeUtil` class. `ModdedBiomeProvider` instances are essentially used to mimic `BiomeSource` instances, which is why they are in `BiomeUtil`. However, the `ModdedBiomeProvider` interface is known for its usage in the `ModdedBiomeSlice` class.
 
 `ModdedBiomeProvider` has three instance methods: `getNoiseBiome()`, `getAdditionalPossibleBiomes()`, and `codec()`.
@@ -60,5 +82,3 @@ For most modders, Blueprint's built-in implementations will suffice. Those are t
 ## Modded Biome Slice Datagen
 
 ## Internal Management of Modded Biome Sources
-
-## Elaboration on using the system in practice
