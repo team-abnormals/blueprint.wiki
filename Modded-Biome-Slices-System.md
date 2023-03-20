@@ -24,7 +24,7 @@ JSON Skeleton of a Modded Biome Slice:
 {
   "name": "?",
   "provider": {
-    "type": "?",
+    "type": "?"
   },
   "selector": {
     "type": "?",
