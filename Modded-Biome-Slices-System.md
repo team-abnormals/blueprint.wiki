@@ -1,7 +1,9 @@
-# Abstract
+# Introduction
 In the release of Minecraft 1.18: The Caves & Cliffs Part 2, Mojang completely reworked the Overworld and Nether's distribution of biomes, and it gets praised for its intricate and data-driven generation. Unfortunately, the system Mojang uses for picking the biomes in the Overworld and Nether (and, to a more significant extent, all dimensions) is difficult to manipulate in a compatibility-friendly way. The core issue here is the `BiomeSource` class, used for selecting and storing the possible biomes in a level/dimension. An unknown amount of `BiomeSource` subclasses can exist, each with unique ways of selecting biomes, making it impossible to reliably modify the biome distribution of any source.
 
 **Blueprint offers a solution to this problem for noise-based biome sources (the most common style of biome distribution).** This system is named, as you will see, fittingly, the _Modded Biome Slices System_. The rest of this page details the system's core components, guiding developers on how to make the most of it.
+
+**HEADS UP: This page assumes you know what a `BiomeSource` is. If you don't know, please watch this [video section](https://youtu.be/hf4jinDtR14?t=632) by slicedlime.**
 
 ## Modded Biome Slices
 To begin, a _Modded Biome Slice_ is a weighted slice/area with nearly complete control over the biomes within it.
@@ -62,18 +64,55 @@ The `ModdedBiomeProvider` interface is in Blueprint's `BiomeUtil` class. `Modded
 Understanding all of the above is not very important if you do not intend to make your own `ModdedBiomeProvider` implementations.
 
 For most modders, Blueprint's built-in implementations will suffice. Those are the following:
-* `OriginalModdedBiomeProvider`
-  * Has no possible configurations and simply has the same biomes as `BiomeSource` in which it's being used.
-  * This is used by Blueprint as the "vanilla" slice.
-* `MultiNoiseModdedBiomeProvider`
-  * Works like `MultiNoiseBiomeSource`, configured by a `Climate.ParameterList<Holder<Biome>>` instance.
-  * Particularly useful for the Overworld and the Nether.
-* `OverlayModdedBiomeProvider`
-  * Configured by a `List<Pair<HolderSet<Biome>, BiomeSource>>` instance where each element is a pair of a set of biomes and a biome source to use when overlaying any biome in that set.
-  * Particularly useful for just replacing specific biomes, such as in The End.
-* `BiomeSourceModdedBiomeProvider`
-  * Configured by a `BiomeSource` instance and simply uses that source's corresponding methods.
-  * Useful if there's a custom `BiomeSource` type that you wish to use.
+### `OriginalModdedBiomeProvider`
+* Has no possible configurations and simply has the same biomes as `BiomeSource` in which it's being used.
+* This is used by Blueprint as the "vanilla" slice.
+```json
+{
+  "type": "blueprint:original"
+}
+```
+### `MultiNoiseModdedBiomeProvider`
+* Works like `MultiNoiseBiomeSource`, configured by a `Climate.ParameterList<Holder<Biome>>` instance.
+* Particularly useful for the Overworld and the Nether.
+```json
+{
+  "type": "blueprint:multi_noise",
+  "biomes": [
+    "biome": "blueprint:original_source_marker",
+    "parameters": {
+      "continentalness": 0.0,
+      "depth": 0.0,
+      "erosion": 0.0,
+      "humidity": 0.0,
+      "offset": 0.0,
+      "temperature": 0.0,
+      "weirdness": 0.0
+    }
+  ]
+}
+```
+### `OverlayModdedBiomeProvider`
+* Configured by a `List<Pair<HolderSet<Biome>, BiomeSource>>` instance where each element is a pair of a set of biomes and a biome source to use when overlaying any biome in that set.
+* Particularly useful for just replacing specific biomes, such as in The End.
+```json
+{
+  "type": "blueprint:overlay",
+  "overlays": [
+    {
+      "biome_source": {}
+      "matches_biomes": "#mod_id:biome_holderset"
+    }
+  ]
+}
+```
+### `BiomeSourceModdedBiomeProvider`
+* Configured by a `BiomeSource` instance and simply uses that source's corresponding methods.
+* Useful if there's a custom `BiomeSource` type that you wish to use.
+```json
+  "type": "blueprint:biome_source",
+  "biome_source": {}
+```
 
 ## Modded Biome Sources
 
