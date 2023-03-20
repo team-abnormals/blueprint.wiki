@@ -5,7 +5,7 @@ In the release of Minecraft 1.18: The Caves & Cliffs Part 2, Mojang completely r
 
 **HEADS UP: This page assumes you know what a `BiomeSource` is. If you don't know, please watch this [video section](https://youtu.be/hf4jinDtR14?t=632) by slicedlime.**
 
-## Modded Biome Slices
+# Modded Biome Slices
 To begin, a _Modded Biome Slice_ is a weighted slice/area with nearly complete control over the biomes within it.
 
 Each _Modded Biome Slice_ comprises four key components: `name`, `selector`, `weight`, and `provider`.
@@ -16,7 +16,7 @@ Understanding what each of these components does is essential to understanding f
 * `weight`: The probabilistic weight of this slice determines its rarity, stored as an integer. Lower weights make this slice rarer, and higher weights make it more common. A slice's theoretical proportion of influence on a dimension's biomes equals the slice's weight divided by the sum of all other slice weights in the dimension. We say "influence" in addition to "proportion" because a slice may relinquish its territory at a block position. Further information about this "relinquish" behavior is in the section about the _Original Source Marker Biome_.
 * `provider`: A `ModdedBiomeProvider` provides the distribution of the biomes within this slice. _Modded Biome Providers_ are complicated, so they deserve a section.
 
-### In Practice
+## In Practice
 To have Blueprint load a slice, a `.json` file representation of the slice goes into a `modded_biome_slices` folder in a resources data folder.
 
 You can find examples of `.json` slice representations in [Blueprint's test mod's resources](https://github.com/team-abnormals/blueprint/tree/1.19.x/src/generated_test/resources/data/blueprint_test/modded_biome_slices).
@@ -38,7 +38,7 @@ JSON Skeleton of a Modded Biome Slice:
 ```
 `"config"` could be any data type depending on the `"type"`. `"provider"` is always an object containing `"type"`, but the `"type"` determines the rest of the required data in the object.
 
-## Modded Biome Providers
+# Modded Biome Providers
 The `ModdedBiomeProvider` interface is in Blueprint's `BiomeUtil` class. `ModdedBiomeProvider` instances are essentially used to mimic `BiomeSource` instances, which is why they are in `BiomeUtil`. However, the `ModdedBiomeProvider` interface is known for its usage in the `ModdedBiomeSlice` class.
 
 `ModdedBiomeProvider` has three instance methods: `getNoiseBiome()`, `getAdditionalPossibleBiomes()`, and `codec()`.
@@ -64,7 +64,7 @@ The `ModdedBiomeProvider` interface is in Blueprint's `BiomeUtil` class. `Modded
 Understanding all of the above is not very important if you do not intend to make your own `ModdedBiomeProvider` implementations.
 
 For most modders, Blueprint's built-in implementations will suffice. Those are the following:
-### `OriginalModdedBiomeProvider`
+## `OriginalModdedBiomeProvider`
 * Has no possible configurations and simply has the same biomes as `BiomeSource` in which it's being used.
 * This is used by Blueprint as the "vanilla" slice.
 ```json
@@ -72,7 +72,7 @@ For most modders, Blueprint's built-in implementations will suffice. Those are t
   "type": "blueprint:original"
 }
 ```
-### `MultiNoiseModdedBiomeProvider`
+## `MultiNoiseModdedBiomeProvider`
 * Works like `MultiNoiseBiomeSource`, configured by a `Climate.ParameterList<Holder<Biome>>` instance.
 * Particularly useful for the Overworld and the Nether.
 ```json
@@ -92,7 +92,7 @@ For most modders, Blueprint's built-in implementations will suffice. Those are t
   ]
 }
 ```
-### `OverlayModdedBiomeProvider`
+## `OverlayModdedBiomeProvider`
 * Configured by a `List<Pair<HolderSet<Biome>, BiomeSource>>` instance where each element is a pair of a set of biomes and a biome source to use when overlaying any biome in that set.
 * Particularly useful for just replacing specific biomes, such as in The End.
 ```json
@@ -106,7 +106,7 @@ For most modders, Blueprint's built-in implementations will suffice. Those are t
   ]
 }
 ```
-### `BiomeSourceModdedBiomeProvider`
+## `BiomeSourceModdedBiomeProvider`
 * Configured by a `BiomeSource` instance and simply uses that source's corresponding methods.
 * Useful if there's a custom `BiomeSource` type that you wish to use.
 ```json
@@ -114,10 +114,10 @@ For most modders, Blueprint's built-in implementations will suffice. Those are t
   "biome_source": {}
 ```
 
-## Modded Biome Sources
+# Modded Biome Sources
 
-### The _Original Source Marker_ Biome
+## The _Original Source Marker_ Biome
 
-## Modded Biome Slice Datagen
+# Modded Biome Slice Datagen
 
-## Internal Management of Modded Biome Sources
+# Internal Management of Modded Biome Sources
