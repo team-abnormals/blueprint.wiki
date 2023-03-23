@@ -115,6 +115,12 @@ For most modders, Blueprint's built-in implementations will suffice. Those are t
 ```
 
 # Modded Biome Sources
+Now that we've established what _Modded Biome Slices_ are and what they're made of, we can discuss how they're used.
+
+For Blueprint to nicely distribute everyone's modifications to a biome source, it uses a new biome source, the `ModdedBiomeSource`. This biome source works by overlaying an original biome source with the slices. For now, the biome source is limited to distributing slices in a noise-blob-like pattern, similar to the old way how Minecraft distributed its biomes through randomized noise zooming. If the future demands it, the `ModdedBiomeSource` may get reworked to allow more types of slice distribution.
+
+## The Distribution
+<img src="https://user-images.githubusercontent.com/41268323/227321655-1288c0d4-fbf3-4d51-8939-25442f65d2ac.jpg" data-canonical-src="https://user-images.githubusercontent.com/41268323/227321655-1288c0d4-fbf3-4d51-8939-25442f65d2ac.jpg" width="500" height="500" />
 
 ## The _Original Source Marker_ Biome
 
