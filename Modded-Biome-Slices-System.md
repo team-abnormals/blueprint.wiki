@@ -65,7 +65,7 @@ Understanding all of the above is not very important if you do not intend to mak
 
 For most modders, Blueprint's built-in implementations will suffice. Those are the following:
 ## `OriginalModdedBiomeProvider`
-* Has no possible configurations and simply has the same biomes as `BiomeSource` in which it's being used.
+* Has no possible configurations and simply has the same biomes as the `BiomeSource` in which it's being used.
 * This is used by Blueprint as the "vanilla" slice.
 ```json
 {
