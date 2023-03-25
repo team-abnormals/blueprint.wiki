@@ -122,6 +122,32 @@ For Blueprint to nicely distribute everyone's modifications to a biome source, i
 ## The Distribution
 <img src="https://user-images.githubusercontent.com/41268323/227321655-1288c0d4-fbf3-4d51-8939-25442f65d2ac.jpg" data-canonical-src="https://user-images.githubusercontent.com/41268323/227321655-1288c0d4-fbf3-4d51-8939-25442f65d2ac.jpg" width="500" height="500" />
 
+The image above is a simulation of the distribution used in `ModdedBiomeSource`, where each noise blob is colored corresponding to a separate slice.
+Red, green, and blue are separate slices, each with a weight of 10. The other slices have a weight of 3, so they're smaller. We chose to distribute the slices in this style because it's fast, easy to interact and maintain on a core technical level, offers good configuration, and fits well with most noise-based biome distributions. You can imagine an existing dimension's biomes overlayed with this slice distribution, where a high-weight slice uses the dimension's original biomes. Other slices would have custom distributions—a natural flow of original biomes into mod-affected areas.
+
+### Deeper Technical Information and Configuration
+The `ModdedBiomeSource` seems simple on a surface level but is not perfect and quite complex internally. The algorithm used to evaluate the slice at a block position is custom but is based on zoom-based noise. In zoom-based noise, each position is given an initial value, and a "zoom-out" process gets done to spread each value into irregular, random shapes that look natural. More info under [this page's](http://mc-server.xoft.cz/docs/Generator.html) _Grown Biomes_ section gives detailed information on the process. This style of noise got used substantially in Minecraft versions before 1.18. Blueprint's algorithm takes slightly different approaches, zooming the coordinates alone and then picking a slice at the zoomed coordinate.
+
+So why doesn't it always work great? Well, there's only so much room for every slice, and not everyone will want their slices to be the same size. The former issue is, unfortunately, unsolvable and has been a burden since the dawn of modding Minecraft biomes. To mitigate it, slices can relinquish their territories at a block position, and the size of the slices automatically increases by _ceil(log(slice_count) / log(2))_. To fix the latter issue, players can configure each individual dimension's slice size (more detail below).
+
+**Configuring Slice Sizes per Dimension**
+
+To configure a dimension's slice size, you have to add values under the `[modded_biome_slice_sizes]` in Blueprint's common config. If you don't know where mod configs are, you can find them in your Minecraft app data's `config/` folder.
+
+Sample `[modded_biome_slice_sizes]` section in Blueprint's common config:
+
+```toml
+#The modded biome slice sizes for dimensions
+#Blueprint's Modded Biome Slice System allows for datapacks and mods to add new biome areas to any dimension
+#Changing the size values will affect the size of all modded biome areas in their respected dimension
+#If a slice size isn't a positive integer, it will get ignored and the default slice size will get used instead
+[modded_biome_slice_sizes]
+	#For example, the overworld's slice size would be formatted like this
+	"minecraft:overworld" = 8
+	#If the slice size for a dimension isn't defined, this value will get used for that dimension
+	default = 8
+```
+
 ## The _Original Source Marker_ Biome
 
 # Modded Biome Slice Datagen
