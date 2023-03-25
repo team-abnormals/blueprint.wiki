@@ -157,3 +157,84 @@ You can reference the _Original Source Marker_ biome in your mods from the `Blue
 Another crucial detail is that the compatibility granted by `ModdedBiomeSource` only holds if you follow the protocol of the _Original Source Marker_! Whenever you don't need to change a biome at a position or are placing a vanilla biome at its normal position, please use the _Original Source Marker_ instead.
 
 # Modded Biome Slice Datagen
+Now that you've, ideally, read all the sections above, we can discuss making your life easier when it comes to making modded biome slices. The `.json` files for slices are complicated and generally quite long, so data generators are potent here, not to mention, who doesn't like spending less time?
+
+## The `ModdedBiomeSliceProvider`
+To create a new data generator for slices, you must create an instance of the `ModdedBiomeSliceProvider` abstract class. This class is structured like vanilla's data generators, so there's a method to override where you call registration methods.
+
+Step-by-step process for making your own `ModdedBiomeSliceProvider` extensions:
+1. First, create a new class and have it extend `ModdedBiomeSliceProvider`.
+```Java
+public final class TestModdedBiomeSlicesProvider extends ModdedBiomeSliceProvider {
+	public TestModdedBiomeSlicesProvider(DataGenerator dataGenerator) {
+		super(dataGenerator, BlueprintTest.MOD_ID);
+	}
+}
+```
+2. Override the `registerSlices()` method.
+```Java
+public final class TestModdedBiomeSlicesProvider extends ModdedBiomeSliceProvider {
+	public TestModdedBiomeSlicesProvider(DataGenerator dataGenerator) {
+		super(dataGenerator, BlueprintTest.MOD_ID);
+	}
+
+	@Override
+	protected void registerSlices() {
+	}
+}
+```
+3. Register your slices using either of two methods. Both methods are named `registerSlice()`, but their parameters differ.
+  * The full method
+    * `protected void registerSlice(String name, ConditionedResourceSelector selector, int weight, BiomeUtil.ModdedBiomeProvider provider)`
+    * `name`: The name of the slice.
+    * `selector`: A `ConditionedResourceSelector` instance for which dimensions the slice will get added to.
+    * `weight`: The weight of the slice.
+    * `provider`: A `ModdedBiomeProvider` instance that will provide the slice's biomes. We discussed these earlier; this is where the Codecs in the providers become helpful!
+  * The simpler method
+    * `protected final void registerSlice(String name, int weight, BiomeUtil.ModdedBiomeProvider provider, ResourceLocation... levels)`
+    * `name`: The name of the slice.
+    * `weight`: The weight of the slice.
+    * `provider`: A `ModdedBiomeProvider` instance that will provide the slice's biomes. We discussed these earlier; this is where the Codecs in the providers become helpful!
+    * `levels`: An array of `ResourceLocation` instances to identify which dimensions this slice will get added to.
+```Java
+public final class TestModdedBiomeSlicesProvider extends ModdedBiomeSliceProvider {
+	public TestModdedBiomeSlicesProvider(DataGenerator dataGenerator) {
+		super(dataGenerator, BlueprintTest.MOD_ID);
+	}
+
+	@Override
+	protected void registerSlices() {
+		var biomes = RegistryAccess.BUILTIN.get().registryOrThrow(Registry.BIOME_REGISTRY);
+		// Tells the generator to generate a slice weighing 5 that will provide a checkboard-based biome source in biomes with end cities in the end.
+		// Just a silly little example!
+		this.registerSlice(
+			"end_checkerboard", 5,
+			new BiomeUtil.OverlayModdedBiomeProvider(
+				List.of(
+					Pair.of(
+						biomes.getOrCreateTag(BiomeTags.HAS_END_CITY),
+						new CheckerboardColumnBiomeSource(biomes.getOrCreateTag(BiomeTags.HAS_STRONGHOLD), 2)
+					)
+				)
+			),
+			LevelStem.END.location()
+		);
+	}
+}
+```
+4. Add your generator to Forge's `GatherDataEvent`.
+```Java
+private void dataSetup(GatherDataEvent event) {
+	DataGenerator generator = event.getGenerator();
+	boolean includeServer = event.includeServer();
+	generator.addProvider(includeServer, new TestModdedBiomeSlicesProvider(generator));
+}
+```
+5. Run the data generator and enjoy your fresh, hot, and ready slices!
+
+## Handling Multi-Noise Slices
+Now that was all cool, but you might still wonder how to generate multi-noise-based slices for more complicated distributions, such as in the Overworld and Nether. Unfortunately, that's a very long question because multi-noise is vanilla's beast. However, we will provide brief guidance and list examples from our mods.
+
+The `MultiNoiseModdedBiomeProvider` is what we recommend using for providing multi-noise distribution within your slice. It only takes in one parameter in its constructor: a `Climate.ParameterList<ResourceKey<Biome>>` instance. Understanding how to design these parameter lists is complicated and is best learned through experience and examples.
+
+In our mods, our style is to make a copy of vanilla's `OverworldBiomeBuilder`, change the biomes we want, and change all the other biomes to the _Original Source Marker_. We commended looking at [Environmental](https://github.com/team-abnormals/environmental/blob/1.19.x/src/main/java/com/teamabnormals/environmental/core/data/server/modifiers/EnvironmentalModdedBiomeSliceProvider.java) and [Autumnity](https://github.com/team-abnormals/autumnity/blob/1.19.x/src/main/java/com/teamabnormals/autumnity/core/data/server/modifiers/AutumnityModdedBiomeSliceProvider.java) for simple replacements and looking at [Atmospheric](https://github.com/team-abnormals/atmospheric/blob/1.19.x/src/main/java/com/teamabnormals/atmospheric/core/data/server/modifiers/AtmosphericModdedBiomeSliceProvider.java) for more advanced edits.
