@@ -149,6 +149,12 @@ Sample `[modded_biome_slice_sizes]` section in Blueprint's common config:
 ```
 
 ## The _Original Source Marker_ Biome
+If you've read the sections above, you've heard of the ability for slices to "relinquish" their territory at a block position. However, you have yet to learn what that means or how the _Original Source Marker_ biome gets involved. Blueprint introduces a new concept: marking a position within a slice to use the original biome source. Biome providers return the _Original Source Marker_ biome to mark a position. In the next update, the marker will cause a re-rolling process instead, allowing slices to relinquish their territory so that other randomly selected slices can get more territory. This also assists modders in having their biome frequency be more precise because they don't need their slices taking up space that's mostly default. Most importantly, the marker improves the compatibility with other modded biome systems because any `OriginalModdedBiomeProvider` instances will let other systems run, such as Terrablender, guaranteeing they get proper configurable territory alongside Blueprint.
+
+You can reference the _Original Source Marker_ biome in your mods from the `BlueprintBiomes` class.
+
+### Mark Whenever Possible!
+Another crucial detail is that the compatibility granted by `ModdedBiomeSource` only holds if you follow the protocol of the _Original Source Marker_! Whenever you don't need to change a biome at a position or are placing a vanilla biome at its normal position, please use the _Original Source Marker_ instead.
 
 # Modded Biome Slice Datagen
 
