@@ -157,5 +157,3 @@ You can reference the _Original Source Marker_ biome in your mods from the `Blue
 Another crucial detail is that the compatibility granted by `ModdedBiomeSource` only holds if you follow the protocol of the _Original Source Marker_! Whenever you don't need to change a biome at a position or are placing a vanilla biome at its normal position, please use the _Original Source Marker_ instead.
 
 # Modded Biome Slice Datagen
-
-# Internal Management of Modded Biome Sources
