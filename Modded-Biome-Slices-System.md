@@ -243,7 +243,7 @@ private void dataSetup(GatherDataEvent event) {
 5. Run the data generator and enjoy your fresh, hot, and ready slices!
 
 ## Tips for Multi-Noise Slices
-Now that was all cool, but you might still wonder how to generate multi-noise-based slices for more complicated distributions, such as in the Overworld and Nether. Unfortunately, that's a very long question because multi-noise is vanilla's beast. However, we will provide brief guidance and list examples from our mods.
+Now that was all cool, but you might still wonder how to generate multi-noise-based slices for more complicated distributions, such as in the Overworld and Nether. Unfortunately, that's a very long question because multi-noise is vanilla's beast. However, we will provide a bit of guidance.
 
 The `MultiNoiseModdedBiomeProvider` is what we recommend using for providing multi-noise distribution within your slice. We talked about this before.
 
