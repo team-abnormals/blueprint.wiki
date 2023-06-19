@@ -8,31 +8,29 @@ In the release of Minecraft 1.18: The Caves & Cliffs Part 2, Mojang completely r
 # Modded Biome Slices
 To begin, a _Modded Biome Slice_ is a weighted slice/area with nearly complete control over the biomes within it.
 
-Each _Modded Biome Slice_ comprises four key components: `name`, `selector`, `weight`, and `provider`.
+Each _Modded Biome Slice_ comprises four key components: `levels`, `weight`, and `provider`.
 
 Understanding what each of these components does is essential to understanding future concepts.
-* `name`: This resource location is used for the slice's name. It will be removed in the next update to this system and use the file's name instead, so for now, give your slice a fitting name and ignore it.
-* `selector`: This is a Blueprint `ResourceSelector` used to select which `LevelStem`s (dimensions) this slice will be in. Each dimension this slice selects will have its chunk generator's biome source transformed into a _Modded Biome Source_ and add this slice to the source.
+* `levels`: The array of level stem keys to pick which dimensions this slice will generate in. Level stem keys identify a specific dimension, such as `"minecraft:overworld"`.
 * `weight`: The probabilistic weight of this slice determines its rarity, stored as an integer. Lower weights make this slice rarer, and higher weights make it more common. A slice's theoretical proportion of influence on a dimension's biomes equals the slice's weight divided by the sum of all other slice weights in the dimension. We say "influence" in addition to "proportion" because a slice may relinquish its territory at a block position. Further information about this "relinquish" behavior is in the section about the _Original Source Marker Biome_.
 * `provider`: A `ModdedBiomeProvider` provides the distribution of the biomes within this slice. _Modded Biome Providers_ are complicated, so they deserve a section.
 
 ## In Practice
-To have Blueprint load a slice, a `.json` file representation of the slice goes into a `modded_biome_slices` folder in a resources data folder.
+To have Blueprint load a slice, a `.json` file representation of the slice goes into a `blueprint/modded_biome_slices` folder in a resources data folder.
 
 You can find examples of `.json` slice representations in [Blueprint's test mod's resources](https://github.com/team-abnormals/blueprint/tree/1.20.x/src/generated_test/resources/data/blueprint_test/blueprint/modded_biome_slices).
 
 JSON Skeleton of a Modded Biome Slice:
 ```json
 {
-  "name": "?",
+  "levels": [],
   "provider": {
     "type": "?"
   },
-  "levels": [],
   "weight": 1
 }
 ```
-`"config"` could be any data type depending on the `"type"`. `"provider"` is always an object containing `"type"`, but the `"type"` determines the rest of the required data in the object.
+`"provider"` is always an object containing `"type"`, but the `"type"` determines the rest of the required data in the object.
 
 # Modded Biome Providers
 The `ModdedBiomeProvider` interface is in Blueprint's `BiomeUtil` class. `ModdedBiomeProvider` instances are essentially used to mimic `BiomeSource` instances, which is why they are in `BiomeUtil`. However, the `ModdedBiomeProvider` interface is known for its usage in the `ModdedBiomeSlice` class.
@@ -69,13 +67,19 @@ For most modders, Blueprint's built-in implementations will suffice. Those are t
 }
 ```
 ## `MultiNoiseModdedBiomeProvider`
-* Works like `MultiNoiseBiomeSource`, configured by a `Climate.ParameterList<Holder<Biome>>` instance.
-* Particularly useful for the Overworld and the Nether.
+* Works like `MultiNoiseBiomeSource`, with the difference being it has an optional `"areas"` map. See [this page](https://www.worldgen.dev/docs/dimensions/multi-noise/latest/) to learn how Multi-Noise biome sources work.
+* The `"areas"` map remaps the biomes in entries in the multi-noise biomes array. This is mainly for easier edit access for users. For example, a slice has variants of the forest biome, such as `"mod_id:warm_forest"` and `"mod_id:cold_forest"`. Users could then edit the `"warm_forest"` mapping to change or remove the "warm forest" biome in the slice. The `"areas"` map is optional but highly recommended to make it easier for users to change your slice.
+* The `"only_map_from_areas"` boolean determines if the provider should only map a biome key to a biome key from the `"areas"` map. When this is false, the provider will try to find the biome belonging to a biome key if the biome key is not in the `"areas"` map.
+* When the provider cannot map a biome key, it will default to the _Original Source Marker_ biome.
+* Particularly useful for any dimension that uses multi-noise, such as the Overworld and the Nether.
 ```json
 {
   "type": "blueprint:multi_noise",
+  "areas": {
+    "mod_id:biome_key": "mod_id:biome_key"
+  },
   "biomes": [
-    "biome": "blueprint:original_source_marker",
+    "biome": "mod_id:biome_key",
     "parameters": {
       "continentalness": 0.0,
       "depth": 0.0,
@@ -85,7 +89,8 @@ For most modders, Blueprint's built-in implementations will suffice. Those are t
       "temperature": 0.0,
       "weirdness": 0.0
     }
-  ]
+  ],
+  "only_map_from_areas": true
 }
 ```
 ## `OverlayModdedBiomeProvider`
@@ -124,7 +129,13 @@ Red, green, and blue are separate slices, each with a weight of 10. The other sl
 ### Deeper Technical Information and Configuration
 The `ModdedBiomeSource` seems simple on a surface level but is not perfect and quite complex internally. The algorithm used to evaluate the slice at a block position is custom but is based on zoom-based noise. In zoom-based noise, each position is given an initial value, and a "zoom-out" process gets done to spread each value into irregular, random shapes that look natural. More info under [this page's](http://mc-server.xoft.cz/docs/Generator.html) _Grown Biomes_ section gives detailed information on the process. This style of noise got used substantially in Minecraft versions before 1.18. Blueprint's algorithm takes slightly different approaches, zooming the coordinates alone and then picking a slice at the zoomed coordinate.
 
-So why doesn't it always work great? Well, there's only so much room for every slice, and not everyone will want their slices to be the same size. The former issue is, unfortunately, unsolvable and has been a burden since the dawn of modding Minecraft biomes. To mitigate it, slices can relinquish their territories at a block position, and the size of the slices automatically increases by _ceil(log(slice_count) / log(2))_. To fix the latter issue, players can configure each individual dimension's slice size (more detail below).
+**So why doesn't it always work great?**
+* Only so much room for every slice.
+* Some people will want their slices to be different sizes or shapes.
+
+**Mitigations for these issues:**
+* Modded Biome Slices "relinquish" territory they do not need, allowing them to free up room for other slices. For example, a slice with only biomes in cold areas will not impact the territory of a slice with only biomes elsewhere.
+* Still, there's only so much room in the world to share, but players can configure individual dimension slice sizes (more detail below).
 
 **Configuring Slice Sizes per Dimension**
 
@@ -155,82 +166,128 @@ Another crucial detail is that the compatibility granted by `ModdedBiomeSource` 
 # Modded Biome Slice Datagen
 Now that you've, ideally, read all the sections above, we can discuss making your life easier when it comes to making modded biome slices. The `.json` files for slices are complicated and generally quite long, so data generators are potent here, not to mention, who doesn't like spending less time?
 
-## The `ModdedBiomeSliceProvider`
-To create a new data generator for slices, you must create an instance of the `ModdedBiomeSliceProvider` abstract class. This class is structured like vanilla's data generators, so there's a method to override where you call registration methods.
+## Adding Slices to a `DatapackBuiltinEntriesProvider`
+Modded Biome Slices are a Datapack Registry, so you can use the `DatapackBuiltinEntriesProvider` class for generating slice files.
 
-Step-by-step process for making your own `ModdedBiomeSliceProvider` extensions:
-1. First, create a new class and have it extend `ModdedBiomeSliceProvider`.
+1. Create a `DatapackBuiltinEntriesProvider` extension.
 ```Java
-public final class TestModdedBiomeSlicesProvider extends ModdedBiomeSliceProvider {
-	public TestModdedBiomeSlicesProvider(DataGenerator dataGenerator) {
-		super(dataGenerator, BlueprintTest.MOD_ID);
+public final class ExampleDatapackBuiltinEntriesProvider extends DatapackBuiltinEntriesProvider {
+	private static final RegistrySetBuilder BUILDER = new RegistrySetBuilder();
+
+	public ExampleDatapackBuiltinEntriesProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+		super(output, registries, BUILDER, Set.of(MY_MOD_ID));
 	}
 }
 ```
-2. Override the `registerSlices()` method.
+2. Bootstrap biomes to use in your slices.
 ```Java
-public final class TestModdedBiomeSlicesProvider extends ModdedBiomeSliceProvider {
-	public TestModdedBiomeSlicesProvider(DataGenerator dataGenerator) {
-		super(dataGenerator, BlueprintTest.MOD_ID);
-	}
+public final class ExampleDatapackBuiltinEntriesProvider extends DatapackBuiltinEntriesProvider {
+	// Bootstrap the biomes you want to use in your slices. Vanilla biomes are automatically bootstrapped.
+	// In this example, we bootstrapped Blueprint's biomes, which contain the Original Source Marker biome.
+	private static final RegistrySetBuilder BUILDER = new RegistrySetBuilder()
+		.add(Registries.BIOME, BlueprintDatapackBuiltinEntriesProvider::bootstrapBiomes);
 
-	@Override
-	protected void registerSlices() {
+	public ExampleDatapackBuiltinEntriesProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+		super(output, registries, BUILDER, Set.of(MY_MOD_ID));
 	}
 }
 ```
-3. Register your slices using either of two methods. Both methods are named `registerSlice()`, but their parameters differ.
-  * The full method
-    * `protected void registerSlice(String name, ConditionedResourceSelector selector, int weight, BiomeUtil.ModdedBiomeProvider provider)`
-    * `name`: The name of the slice.
-    * `selector`: A `ConditionedResourceSelector` instance for which dimensions the slice will get added to.
-    * `weight`: The weight of the slice.
-    * `provider`: A `ModdedBiomeProvider` instance that will provide the slice's biomes. We discussed these earlier; this is where the Codecs in the providers become helpful!
-  * The simpler method
-    * `protected final void registerSlice(String name, int weight, BiomeUtil.ModdedBiomeProvider provider, ResourceLocation... levels)`
-    * `name`: The name of the slice.
-    * `weight`: The weight of the slice.
-    * `provider`: A `ModdedBiomeProvider` instance that will provide the slice's biomes. We discussed these earlier; this is where the Codecs in the providers become helpful!
-    * `levels`: An array of `ResourceLocation` instances to identify which dimensions this slice will get added to.
+3. Bootstrap your slices.
 ```Java
-public final class TestModdedBiomeSlicesProvider extends ModdedBiomeSliceProvider {
-	public TestModdedBiomeSlicesProvider(DataGenerator dataGenerator) {
-		super(dataGenerator, BlueprintTest.MOD_ID);
+public final class ExampleDatapackBuiltinEntriesProvider extends DatapackBuiltinEntriesProvider {
+	private static final RegistrySetBuilder BUILDER = new RegistrySetBuilder()
+		.add(Registries.BIOME, BlueprintDatapackBuiltinEntriesProvider::bootstrapBiomes)
+		.add(BlueprintDataPackRegistries.MODDED_BIOME_SLICES, ExampleDatapackBuiltinEntriesProvider::bootstrapSlices);
+
+	public ExampleDatapackBuiltinEntriesProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+		super(output, registries, BUILDER, Set.of(MY_MOD_ID));
 	}
 
-	@Override
-	protected void registerSlices() {
-		var biomes = RegistryAccess.BUILTIN.get().registryOrThrow(Registry.BIOME_REGISTRY);
-		// Tells the generator to generate a slice weighing 5 that will provide a checkboard-based biome source in biomes with end cities in the end.
+	private static void bootstrapSlices(BootstapContext<ModdedBiomeSlice> context) {
+		var biomes = context.lookup(Registries.BIOME);
+		// Tells the generator to generate a slice weighing 50 that will provide a checkboard-based biome source in biomes with end cities in the end.
 		// Just a silly little example!
-		this.registerSlice(
-			"end_checkerboard", 5,
-			new BiomeUtil.OverlayModdedBiomeProvider(
-				List.of(
-					Pair.of(
-						biomes.getOrCreateTag(BiomeTags.HAS_END_CITY),
-						new CheckerboardColumnBiomeSource(biomes.getOrCreateTag(BiomeTags.HAS_STRONGHOLD), 2)
+		context.register(
+			sliceKey("end_checkerboard"),
+			new ModdedBiomeSlice(
+				50,
+				new BiomeUtil.OverlayModdedBiomeProvider(
+					List.of(
+						Pair.of(
+							biomes.getOrThrow(BiomeTags.HAS_END_CITY),
+							new CheckerboardColumnBiomeSource(biomes.getOrThrow(BiomeTags.HAS_STRONGHOLD), 2)
+						)
 					)
-				)
-			),
-			LevelStem.END.location()
+				),
+				LevelStem.END
+			)
 		);
 	}
+
+	private static ResourceKey<ModdedBiomeSlice> sliceKey(String name) {
+		return ResourceKey.create(BlueprintDataPackRegistries.MODDED_BIOME_SLICES, new ResourceLocation(MY_MOD_ID, name));
+	}
 }
 ```
-4. Add your generator to Forge's `GatherDataEvent`.
+
+4. Add your provider to Forge's `GatherDataEvent`.
 ```Java
 private void dataSetup(GatherDataEvent event) {
-	DataGenerator generator = event.getGenerator();
 	boolean includeServer = event.includeServer();
-	generator.addProvider(includeServer, new TestModdedBiomeSlicesProvider(generator));
+	DataGenerator generator = event.getGenerator();
+	PackOutput packOutput = generator.getPackOutput();
+	CompletableFuture<HolderLookup.Provider> lookupProvider = event.getLookupProvider();
+	generator.addProvider(includeServer, new TestModdedBiomeSlicesProvider(packOutput, lookupProvider));
 }
 ```
 5. Run the data generator and enjoy your fresh, hot, and ready slices!
 
-## Handling Multi-Noise Slices
+## Tips for Multi-Noise Slices
 Now that was all cool, but you might still wonder how to generate multi-noise-based slices for more complicated distributions, such as in the Overworld and Nether. Unfortunately, that's a very long question because multi-noise is vanilla's beast. However, we will provide brief guidance and list examples from our mods.
 
-The `MultiNoiseModdedBiomeProvider` is what we recommend using for providing multi-noise distribution within your slice. It only takes in one parameter in its constructor: a `Climate.ParameterList<ResourceKey<Biome>>` instance. Understanding how to design these parameter lists is complicated and is best learned through experience and examples.
+The `MultiNoiseModdedBiomeProvider` is what we recommend using for providing multi-noise distribution within your slice. We talked about this before.
 
-In our mods, our style is to make a copy of vanilla's `OverworldBiomeBuilder`, change the biomes we want, and change all the other biomes to the _Original Source Marker_. We recommend looking at [Environmental](https://github.com/team-abnormals/environmental/blob/1.19.x/src/main/java/com/teamabnormals/environmental/core/data/server/modifiers/EnvironmentalModdedBiomeSliceProvider.java) and [Autumnity](https://github.com/team-abnormals/autumnity/blob/1.19.x/src/main/java/com/teamabnormals/autumnity/core/data/server/modifiers/AutumnityModdedBiomeSliceProvider.java) for simple replacements and looking at [Atmospheric](https://github.com/team-abnormals/atmospheric/blob/1.19.x/src/main/java/com/teamabnormals/atmospheric/core/data/server/modifiers/AtmosphericModdedBiomeSliceProvider.java) for more advanced edits.
+### 4 recommended ways to create a `MultiNoiseModdedBiomeProvider`:
+#### Create a copy of the `OverworldBiomeBuilder` class and adjust it.
+* Replace the biomes you want to replace.
+* Replace all biomes you don't want in your slice with the Original Source Marker (`BlueprintBiomes.ORIGINAL_SOURCE_MARKER`).
+* If you want, make more complex and low-level changes to the class.
+
+#### Create an `OverworldBiomeBuilder` instance and adjust the entries it adds. For example:
+```Java
+ResourceKey<Biome> hotForestsArea = ResourceKey.create(Registries.BIOME, new ResourceLocation(MY_MOD_ID, "hot_forests"));
+// Maps hot forests to the crimson forest biome
+BiomeUtil.MultiNoiseModdedBiomeProvider.builder()
+	.area(hotForestsArea, Biomes.CRIMSON_FOREST)
+	.biomes(consumer -> {
+		new OverworldBiomeBuilder().addBiomes(pair -> {
+			if (pair.getSecond() == Biomes.FOREST && pair.getFirst().temperature().min() >= 0.2F) {
+				pair = Pair.of(pair.getFirst(), hotForestsArea);
+			}
+			consumer.accept(pair);
+		});
+	})
+	.build()
+```
+
+#### Replace specific biomes and use a parameter list preset. This is the most limiting but simple method. For example:
+```Java
+var parameterLists = context.lookup(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST);
+// Replaces ocean biome with the small end islands biome
+BiomeUtil.MultiNoiseModdedBiomeProvider.builder()
+	.area(Biomes.OCEAN, Biomes.SMALL_END_ISLANDS)
+	.biomes(parameterLists.getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD))
+	.build()
+```
+
+#### Manually add your biome entries. This is the most flexible way, but it can be very tedious. For example:
+```Java
+Climate.Parameter zero = Climate.Parameter.point(0.0F);
+// Generates Crimson Forests underground
+BiomeUtil.MultiNoiseModdedBiomeProvider.builder()
+	.biomes(consumer -> {
+		consumer.accept(Pair.of(Climate.parameters(0, 0, 0, 0, 0, 0, 0), BlueprintBiomes.ORIGINAL_SOURCE_MARKER));
+		consumer.accept(Pair.of(Climate.parameters(zero, zero, zero, zero, Climate.Parameter.span(0.3F, 1.0F), zero, 0.0F), Biomes.CRIMSON_FOREST));
+	})
+	.onlyMapFromAreas(false)
+	.build()
