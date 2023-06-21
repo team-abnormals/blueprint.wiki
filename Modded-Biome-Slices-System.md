@@ -239,7 +239,7 @@ private void dataSetup(GatherDataEvent event) {
 	DataGenerator generator = event.getGenerator();
 	PackOutput packOutput = generator.getPackOutput();
 	CompletableFuture<HolderLookup.Provider> lookupProvider = event.getLookupProvider();
-	generator.addProvider(includeServer, new TestModdedBiomeSlicesProvider(packOutput, lookupProvider));
+	generator.addProvider(includeServer, new ExampleDatapackBuiltinEntriesProvider(packOutput, lookupProvider));
 }
 ```
 5. Run the data generator and enjoy your fresh, hot, and ready slices!
