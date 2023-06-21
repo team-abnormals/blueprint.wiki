@@ -111,8 +111,10 @@ For most modders, Blueprint's built-in implementations will suffice. Those are t
 * Configured by a `BiomeSource` instance and simply uses that source's corresponding methods.
 * Useful if there's a custom `BiomeSource` type that you wish to use.
 ```json
+{
   "type": "blueprint:biome_source",
   "biome_source": {}
+}
 ```
 
 # Modded Biome Sources
