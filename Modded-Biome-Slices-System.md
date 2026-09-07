@@ -8,7 +8,7 @@ In the release of Minecraft 1.18: The Caves & Cliffs Part 2, Mojang completely r
 # Modded Biome Slices
 To begin, a _Modded Biome Slice_ is a weighted slice/area with nearly complete control over the biomes within it.
 
-Each _Modded Biome Slice_ comprises four key components: `levels`, `weight`, and `provider`.
+Each _Modded Biome Slice_ comprises three key components: `levels`, `weight`, and `provider`.
 
 Understanding what each of these components does is essential to understanding future concepts.
 * `levels`: The array of level stem keys to pick which dimensions this slice will generate in. Level stem keys identify a specific dimension, such as `"minecraft:overworld"`.
@@ -35,25 +35,41 @@ JSON Skeleton of a Modded Biome Slice:
 # Modded Biome Providers
 The `ModdedBiomeProvider` interface is in Blueprint's `BiomeUtil` class. `ModdedBiomeProvider` instances are essentially used to mimic `BiomeSource` instances, which is why they are in `BiomeUtil`. However, the `ModdedBiomeProvider` interface is known for its usage in the `ModdedBiomeSlice` class.
 
-`ModdedBiomeProvider` has three instance methods: `getNoiseBiome()`, `getAdditionalPossibleBiomes()`, and `codec()`.
+If you plan to make a custom `ModdedBiomeProvider` implementation, `OverlayModdedBiomeProvider` is the best built-in `ModdedBiomeProvider` implementation to reference code as an example of using all the methods below.
+
+`ModdedBiomeProvider` has three required instance methods: `getNoiseBiome()`, `getAdditionalPossibleBiomes()`, and `codec()`.
+* <del style="color: red;">`getNoiseBiome(int x, int y, int z, Climate.Sampler sampler, BiomeSource original, Registry<Biome> registry)`</del>
+  * In Blueprint 1.21.1, this method is deprecated and isn't removed yet because doing so would potentially break mods that were using the method. It is planned to get removed in future Minecraft versions. Modders should override the new equivalent below.
 * `getNoiseBiome()`
-  * `Holder<Biome> getNoiseBiome(int x, int y, int z, Climate.Sampler sampler, BiomeSource original, Registry<Biome> registry)`
+  * `Holder<Biome> getNoiseBiome(int x, int y, int z, ScopedDensityFunctionContext context, BiomeSource original, Registry<Biome> registry)`
   * This method functions very similar to `getNoiseBiome()` in `BiomeSource`.
   * The `original` parameter accepts the `BiomeSource` in which this provider is being used.
   * The `registry` parameter accepts the server's biome registry.
-  * All the other parts of this method function the same as `getNoiseBiome()` in `BiomeSource`.
+  * All the other parts of this method function the same as `getNoiseBiome()` in `BiomeSource` except for `context` which is a `DensityFunction.FunctionContext` extension that contains an optimized `Climate.Sampler` instance, a cache of the original biome, and a cache of a `Climate.TargetPoint` instance. It is recommended to use this when possible as it is optimized for repetitive calls, unlike vanilla's `SinglePointContext`.
 * `getAdditionalPossibleBiomes()`
   * `Set<Holder<Biome>> getAdditionalPossibleBiomes(Registry<Biome> registry)`
-  * Because these providers are considered additions to existing `BiomeSource` instances, this method is a variant of the `possibleBiomes()` method in `BiomeSource`.
+  * Returns the possible *additional* biomes that this provider may return.
+  * Because these providers are considered additions to existing `BiomeSource` instances, this method is a variant of the `possibleBiomes()` method in `BiomeSource`. **However, it is now recommended to also override `getPossibleBiomes()` in Blueprint 1.21.1 when fitting, as it's more friendly to providers that use other providers.**
   * The `registry` parameter accepts the server's biome registry.
-  * The return value is the set of all biomes that can get returned from this provider's `getNoiseBiome()` method.
 * `codec()`
   * `Codec<? extends ModdedBiomeProvider> codec()`
   * Returns a `Codec` instance that can serialize and deserialize instances of this provider.
-  * Serialization is only used by Blueprint for data generation and is optional if you don't intend for data generators.
-  * Deserialization is required as it is used during the loading phases of the server in Blueprint to load the configurations of slices into the game.
+  * Serialization/deserialization is only used by Blueprint for data-driven slices and is optional if you don't intend for that.
   * All `Codec` instances returned by this method should also be registered in `BiomeUtil` for safety purposes.
   * To register your own `Codec` instances, you can call the `registerBiomeProvider()` method in `BiomeUtil`.
+
+The other sometimes useful methods are:
+* `finalize()`
+  * `default void finalize(MinecraftServer server, long seed)` 
+  * Called just before this provider is ready to be assigned to biome sources.
+  * Override this method if your provider internally uses a provider that overrides this method or if you need to do any initialization that needs server data.
+* `getPossibleBiomes()`
+  * `default Set<Holder<Biome>> getPossibleBiomes(Set<Holder<Biome>> originalPossibleBiomes, Registry<Biome> registry)`
+  * Gets the set of the possible biomes that this provider may return. Used by Blueprint for building the possible biomes list in biome sources.
+  * By default, this method calls `getAdditionalPossibleBiomes()`.
+  * Override this method if your provider internally uses a provider that overrides this method, or if your possible biomes to generate are not the same as your additional possible biomes.
+  * The `originalPossibleBiomes` parameter contains all the `possibleBiomes()` in the original `BiomeSource`.
+  * The `registry` parameter accepts the server's biome registry.
 
 Understanding all of the above is not very important if you do not intend to make your own `ModdedBiomeProvider` implementations.
 
@@ -94,17 +110,24 @@ For most modders, Blueprint's built-in implementations will suffice. Those are t
 }
 ```
 ## `OverlayModdedBiomeProvider`
-* Configured by a `List<Pair<HolderSet<Biome>, BiomeSource>>` instance where each element is a pair of a set of biomes and a biome source to use when overlaying any biome in that set.
+* Configured by a `List<Pair<HolderSet<Biome>, ModdedBiomeProvider>>` instance where each element is a pair of a set of biomes and a biome provider to use when overlaying any biome in that set.
+* Additional optional configurations include `underlay` and `markUnderlayBiomesAsOriginal`.
+  * `underlay` (`ModdedBiomeProvider`): The provider to use as the provider of underlying biomes to overlay.
+    * By default, this is the `OriginalModdedBiomeProvider`.
+  * `markUnderlayBiomesAsOriginal` (`boolean`): Whether to return the `blueprint:original_source_marker` biome when no matching overlay fits the sampled underlay biome.
+    * By default, it is true. Usually, this should be kept true unless you are modifying an existing slice.
 * Particularly useful for just replacing specific biomes, such as in The End.
 ```json
 {
   "type": "blueprint:overlay",
   "overlays": [
     {
-      "biome_source": {}
+      "provider": {} OR "biome_source": {}
       "matches_biomes": "#mod_id:biome_holderset"
     }
-  ]
+  ],
+  "underlay": {} OR don't include it and default to the OriginalModdedBiomeProvider.
+  "mark_underlay_biomes_as_original": <boolean> OR don't include it and default to true.
 }
 ```
 ## `BiomeSourceModdedBiomeProvider`
@@ -141,7 +164,20 @@ The `ModdedBiomeSource` seems simple on a surface level but is not perfect and q
 
 **Configuring Slice Sizes per Dimension**
 
-To configure a dimension's slice size, you have to add values under the `[modded_biome_slice_sizes]` in Blueprint's common config. If you don't know where mod configs are, you can find them in your Minecraft app data's `config/` folder.
+For **1.21.1+**, slice sizes per dimension are done with NeoForge [datamaps](<https://docs.neoforged.net/docs/resources/server/datamaps/>).
+The datamap file goes in `data/blueprint/data_maps/dimension/modded_biome_slice_sizes.json`. The format is key-value where each key is a dimension's registry name and the value is an integer. Blueprint's default is 8, but 9 is also a decent option in general, especially if you have many biome mods. 10+ sizes are recommended for large biome worlds.
+
+As an example for the overworld:
+```json
+{
+  "values": {
+    "minecraft:overworld": 10
+  }
+}
+```
+Blueprint also has a `default_modded_biome_slice_size` field in its config, which substitutes the slice size in dimensions that don't have a defined datamap. The default value of this is 8.
+
+**For older Blueprint versions**, to configure a dimension's slice size, you have to add values under the `[modded_biome_slice_sizes]` in Blueprint's common config. If you don't know where mod configs are, you can find them in your Minecraft app data's `config/` folder.
 
 Sample `[modded_biome_slice_sizes]` section in Blueprint's common config:
 
